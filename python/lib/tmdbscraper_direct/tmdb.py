@@ -3,6 +3,7 @@ from difflib import SequenceMatcher
 import re
 from . import tmdbapi
 from . import api_utils
+from ..image_proxy import get_image_proxy_prefix, proxy_image_url
 from ..image_resize import ImageResizer
 from . import pinyin
 
@@ -26,18 +27,6 @@ class TMDBMovieScraper(object):
         if not self._urls:
             self._urls = _load_base_urls(self.url_settings)
         return self._urls
-
-    def _get_image_proxy(self):
-        try:
-            if self.url_settings:
-                proxy = self.url_settings.getSettingString('image_proxy_prefix')
-            else:
-                proxy = ""
-            if not proxy:
-                proxy = 'https://wsrv.nl/?url='
-            return proxy
-        except:
-            return 'https://wsrv.nl/?url='
 
     def search(self, title, year=None):
         search_media_id = _parse_media_id(title)
@@ -84,14 +73,16 @@ class TMDBMovieScraper(object):
             if not has_confident and _query_looks_english(title):
                 return []
 
-        proxy = self._get_image_proxy()
+        proxy = get_image_proxy_prefix(self.url_settings)
         resizer = ImageResizer(self.url_settings)
 
         for item in result:
             if item.get('poster_path'):
-                item['poster_path'] = resizer.resize(proxy + urls['preview'] + item['poster_path'], 'poster')
+                poster = proxy_image_url(urls['preview'] + item['poster_path'], proxy)
+                item['poster_path'] = resizer.resize(poster, 'poster')
             if item.get('backdrop_path'):
-                item['backdrop_path'] = resizer.resize(proxy + urls['preview'] + item['backdrop_path'], 'fanart')
+                backdrop = proxy_image_url(urls['preview'] + item['backdrop_path'], proxy)
+                item['backdrop_path'] = resizer.resize(backdrop, 'fanart')
         return result
 
     def _sort_results_by_match(self, items, search_title, search_year):
@@ -252,6 +243,8 @@ class TMDBMovieScraper(object):
             if write_initials_originaltitle:
                 original_title = "{}|{}|{}".format(pinyin_initials, movie['title'], original_title)
 
+        proxy = get_image_proxy_prefix(self.url_settings)
+        image_base_url = self.urls['original']
         info = {
             'title': movie['title'],
             'originaltitle': original_title,
@@ -261,8 +254,8 @@ class TMDBMovieScraper(object):
             'studio': _get_names(movie['production_companies']),
             'genre': _get_names(movie['genres']),
             'country': _get_names(movie['production_countries']),
-            'credits': _get_cast_members(movie['casts'], 'crew', 'Writing', ['Screenplay', 'Writer', 'Author'], self._get_image_proxy(), self.urls['original']),
-            'director': _get_cast_members(movie['casts'], 'crew', 'Directing', ['Director'], self._get_image_proxy(), self.urls['original']),
+            'credits': _get_cast_members(movie['casts'], 'crew', 'Writing', ['Screenplay', 'Writer', 'Author'], proxy, image_base_url),
+            'director': _get_cast_members(movie['casts'], 'crew', 'Directing', ['Director'], proxy, image_base_url),
             'premiered': movie['release_date'],
             'tag': _get_names(movie['keywords']['keywords'])
         }
@@ -288,13 +281,13 @@ class TMDBMovieScraper(object):
         cast = [{
                 'name': actor['name'],
                 'role': actor['character'],
-                'thumbnail': self._get_image_proxy() + self.urls['original'] + actor['profile_path']
+                'thumbnail': proxy_image_url(image_base_url + actor['profile_path'], proxy)
                     if actor['profile_path'] else "",
                 'order': actor['order']
             }
             for actor in movie['casts'].get('cast', [])
         ]
-        available_art = _parse_artwork(movie, collection, self.urls, self.language, self._get_image_proxy())
+        available_art = _parse_artwork(movie, collection, self.urls, self.language, proxy)
 
         _info = {'set_tmdbid': movie['belongs_to_collection'].get('id')
             if movie['belongs_to_collection'] else None}
@@ -456,9 +449,9 @@ def _parse_artwork(movie, collection, urlbases, language, proxy_prefix=''):
 
     # Ensure TMDB's default poster (selected by language) is first
     if movie.get('poster_path') and posters:
-        default_poster = movie['poster_path']
+        default_poster = proxy_image_url(urlbases['original'] + movie['poster_path'], proxy_prefix)
         for i, p in enumerate(posters):
-            if p['url'].endswith(default_poster):
+            if p['url'] == default_poster:
                 if i != 0:
                     posters.insert(0, posters.pop(i))
                 break
@@ -498,8 +491,8 @@ def _build_image_list(imagelist, urlbases, languages=[], proxy_prefix=''):
         if img['file_path'].endswith('.svg'):
             continue
         result.append({
-            'url': proxy_prefix + urlbases['original'] + img['file_path'],
-            'preview': proxy_prefix + urlbases['preview'] + img['file_path'],
+            'url': proxy_image_url(urlbases['original'] + img['file_path'], proxy_prefix),
+            'preview': proxy_image_url(urlbases['preview'] + img['file_path'], proxy_prefix),
             'lang': img['iso_639_1']
         })
     return result
@@ -542,6 +535,6 @@ def _get_cast_members(casts, casttype, department, jobs, image_proxy='', base_ur
                 seen.add(cast['name'])
                 thumb = ''
                 if image_proxy and base_url and cast.get('profile_path'):
-                    thumb = image_proxy + base_url + cast['profile_path']
+                    thumb = proxy_image_url(base_url + cast['profile_path'], image_proxy)
                 result.append({'name': cast['name'], 'thumbnail': thumb})
     return result

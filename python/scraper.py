@@ -125,7 +125,7 @@ def add_artworks(listitem, artworks, IMAGE_LIMIT):
         if arttype == 'fanart':
             continue
         for image in artlist[:IMAGE_LIMIT]:
-            infotag.addAvailableArtwork(image['url'], arttype)
+            infotag.addAvailableArtwork(image['url'], arttype, preview=image.get('preview', ''))
 
     fanart_to_set = [{'image': image['url'], 'preview': image['preview']}
         for image in artworks.get('fanart', ())[:IMAGE_LIMIT]]

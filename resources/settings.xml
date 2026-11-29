@@ -468,14 +468,33 @@
 						<heading>32006</heading>
 					</control>
 				</setting>
-				<setting id="image_proxy_prefix" type="string" label="32007" help="">
+				<setting id="image_proxy_provider" type="string" label="32007">
+					<level>0</level>
+					<default>custom</default>
+					<constraints>
+						<options>
+							<option label="32024">wsrv</option>
+							<option label="32025">imagecdn</option>
+							<option label="32026">custom</option>
+						</options>
+					</constraints>
+					<control type="list" format="string">
+						<heading>32007</heading>
+					</control>
+				</setting>
+				<setting id="image_proxy_prefix" type="string" label="32027" help="32028">
 					<level>0</level>
 					<default>https://wsrv.nl/?url=</default>
 					<constraints>
 						<allowempty>true</allowempty>
 					</constraints>
+					<dependencies>
+						<dependency type="visible">
+							<condition operator="is" setting="image_proxy_provider">custom</condition>
+						</dependency>
+					</dependencies>
 					<control type="edit" format="string">
-						<heading>32007</heading>
+						<heading>32027</heading>
 					</control>
 				</setting>
 				<setting id="fanart_base_url" type="string" label="32008" help="">

@@ -267,6 +267,8 @@ class SettingsProxy:
     def getSettingString(self, key):
         if key in self.overrides:
             return str(self.overrides[key])
+        if key == 'image_proxy_provider' and 'image_proxy_prefix' in self.overrides:
+            return 'custom'
         return self.base_settings.getSettingString(key)
         
     def getSettingBool(self, key):

@@ -199,3 +199,31 @@ msgstr ""
 msgctxt "#32023"
 msgid "Enter a positive integer in pixels, or leave empty to keep the original size. Preserves aspect ratio and never enlarges smaller images. Movie sets use the same limits."
 msgstr ""
+
+msgctxt "#32005"
+msgid "Proxy"
+msgstr ""
+
+msgctxt "#32007"
+msgid "Image Proxy"
+msgstr ""
+
+msgctxt "#32024"
+msgid "wsrv.nl"
+msgstr ""
+
+msgctxt "#32025"
+msgid "imagecdn.app"
+msgstr ""
+
+msgctxt "#32026"
+msgid "Manual input"
+msgstr ""
+
+msgctxt "#32027"
+msgid "Custom image proxy prefix"
+msgstr ""
+
+msgctxt "#32028"
+msgid "Enter the proxy prefix to prepend to the original image URL."
+msgstr ""

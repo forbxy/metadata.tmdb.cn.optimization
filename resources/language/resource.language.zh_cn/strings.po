@@ -264,3 +264,15 @@ msgstr "仅在图片代理使用 wsrv.nl 时生效。缩放新刮削的图片及
 msgctxt "#32023"
 msgid "Enter a positive integer in pixels, or leave empty to keep the original size. Preserves aspect ratio and never enlarges smaller images. Movie sets use the same limits."
 msgstr "填写正整数（像素），留空表示不缩放。保持图片比例，只缩小、不放大。电影集使用相同类型的宽度设置。"
+
+msgctxt "#32026"
+msgid "Manual input"
+msgstr "手动输入"
+
+msgctxt "#32027"
+msgid "Custom image proxy prefix"
+msgstr "自定义图片代理前缀"
+
+msgctxt "#32028"
+msgid "Enter the proxy prefix to prepend to the original image URL."
+msgstr "填写放在原图 URL 前面的代理地址前缀。"

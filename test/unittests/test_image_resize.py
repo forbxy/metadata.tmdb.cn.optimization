@@ -35,10 +35,10 @@ class TestImageResize(unittest.TestCase):
 
     def test_default_widths_and_movie_sets(self):
         resizer = ImageResizer(default_settings(enable_image_resize=True))
-        for art_type, width in [('poster', 720), ('keyart', 720), ('thumb', 720),
-                                ('discart', 720), ('fanart', 1280),
-                                ('landscape', 1280), ('banner', 1280),
-                                ('set.poster', 720), ('set.fanart', 1280)]:
+        for art_type, width in [('poster', 480), ('keyart', 480), ('thumb', 480),
+                                ('discart', 480), ('fanart', 720),
+                                ('landscape', 720), ('banner', 720),
+                                ('set.poster', 480), ('set.fanart', 720)]:
             with self.subTest(art_type=art_type):
                 params = query(resizer.resize(PREFIX + SOURCE, art_type))
                 self.assertEqual(params['w'], [str(width)])
@@ -76,7 +76,16 @@ class TestImageResize(unittest.TestCase):
             with self.subTest(prefix=prefix):
                 resizer = ImageResizer(default_settings(enable_image_resize=True,
                                                        image_proxy_prefix=prefix))
-                self.assertEqual(query(resizer.resize((prefix or PREFIX) + SOURCE, 'poster'))['w'], ['720'])
+                self.assertEqual(query(resizer.resize((prefix or PREFIX) + SOURCE, 'poster'))['w'], ['480'])
+
+    def test_resize_uses_selected_provider(self):
+        for provider, prefix, enabled in (('wsrv', 'https://proxy.example/?url=', True),
+                                          ('imagecdn', PREFIX, False)):
+            with self.subTest(provider=provider):
+                resizer = ImageResizer(default_settings(enable_image_resize=True,
+                                                       image_proxy_provider=provider,
+                                                       image_proxy_prefix=prefix))
+                self.assertEqual(resizer.enabled, enabled)
 
     def test_direct_and_local_images_are_preserved(self):
         resizer = ImageResizer(default_settings(enable_image_resize=True))
@@ -89,7 +98,7 @@ class TestImageResize(unittest.TestCase):
         resizer = ImageResizer(default_settings(enable_image_resize=True))
         params = query(resizer.resize(PREFIX + source, 'poster'))
         self.assertEqual(params['url'], [source])
-        self.assertEqual(params['w'], ['720'])
+        self.assertEqual(params['w'], ['480'])
         self.assertNotIn('b', params)
 
     def test_encoded_urls_can_be_resized_repeatedly(self):
@@ -106,7 +115,7 @@ class TestImageResize(unittest.TestCase):
         resizer = ImageResizer(default_settings(enable_image_resize=True, image_proxy_prefix=prefix))
         params = query(resizer.resize(prefix + SOURCE, 'poster'))
         self.assertEqual(params['url'], [SOURCE])
-        self.assertEqual(params['w'], ['720'])
+        self.assertEqual(params['w'], ['480'])
         self.assertEqual(params['output'], ['webp'])
         for key in ('h', 'fit', 'dpr'):
             self.assertNotIn(key, params)
@@ -126,8 +135,8 @@ class TestImageResize(unittest.TestCase):
         settings = default_settings(enable_image_resize=True, image_max_width_landscape='1000',
                                     image_max_width_thumb='360')
         result = configure_scraped_details(copy.deepcopy(details), settings)
-        self.assertEqual(query(result['available_art']['poster'][0]['url'])['w'], ['720'])
-        self.assertEqual(query(result['available_art']['poster'][0]['preview'])['w'], ['720'])
+        self.assertEqual(query(result['available_art']['poster'][0]['url'])['w'], ['480'])
+        self.assertEqual(query(result['available_art']['poster'][0]['preview'])['w'], ['480'])
         self.assertEqual(query(result['available_art']['set.landscape'][0]['url'])['w'], ['1000'])
         self.assertEqual(result['available_art']['clearlogo'], details['available_art']['clearlogo'])
         for person in [result['cast'][0], result['info']['director'][0], result['info']['credits'][0]]:

@@ -1,5 +1,6 @@
 from . import api_utils
 from urllib.parse import quote
+from ..image_proxy import get_image_proxy_prefix, proxy_image_url
 
 
 API_KEY = '384afe262ee0962545a752ff340e3ce4'
@@ -74,15 +75,7 @@ def _get_data(media_id, clientkey, settings=None):
         return {}
 
 def _parse_data(data, language, language_fallback='en', settings=None):
-    try:
-        proxy = ""
-        if settings:
-            proxy = settings.getSettingString('image_proxy_prefix')
-        if not proxy:
-            proxy = 'https://wsrv.nl/?url='
-    except:
-        proxy = 'https://wsrv.nl/?url='
-
+    proxy = get_image_proxy_prefix(settings)
     result = {}
     for arttype, artlist in data.items():
         if arttype not in ARTMAP:
@@ -101,7 +94,8 @@ def _parse_data(data, language, language_fallback='en', settings=None):
             raw_url = quote(image['url'], safe="%/:=&?~#+!$,;'@()*[]")
             preview_raw = raw_url.replace('.fanart.tv/fanart/', '.fanart.tv/preview/')
             
-            resultimage = {'url': proxy + raw_url, 'preview': proxy + preview_raw, 'lang': image_lang}
+            resultimage = {'url': proxy_image_url(raw_url, proxy),
+                           'preview': proxy_image_url(preview_raw, proxy), 'lang': image_lang}
             result[generaltype].append(resultimage)
 
     return result

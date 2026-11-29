@@ -201,4 +201,14 @@ msgctxt "#33041"
 msgid "Check unsuccessfully scraped movies/tvshows"
 msgstr "Check unsuccessfully scraped movies/tvshows"
 
+msgctxt "#32026"
+msgid "Manual input"
+msgstr ""
 
+msgctxt "#32027"
+msgid "Custom image proxy prefix"
+msgstr ""
+
+msgctxt "#32028"
+msgid "Enter the proxy prefix to prepend to the original image URL."
+msgstr ""

@@ -2,6 +2,8 @@
 
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
+from .image_proxy import get_image_proxy_prefix
+
 
 class ImageResizer:
     def __init__(self, settings):
@@ -13,8 +15,7 @@ class ImageResizer:
         try:
             if settings.getSettingBool('enable_image_resize') is not True:
                 return
-            self.prefix = (settings.getSettingString('image_proxy_prefix') or
-                           'https://wsrv.nl/?url=')
+            self.prefix = get_image_proxy_prefix(settings)
             proxy = urlsplit(self.prefix)
             if proxy.scheme not in ('http', 'https') or proxy.hostname != 'wsrv.nl':
                 return

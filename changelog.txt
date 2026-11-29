@@ -1,3 +1,7 @@
+v3.6.0 (2026-11-29)
+- 图片代理可选 wsrv.nl、imagecdn.app 或手动输入，沿用已有代理前缀。
+- 电影、电影集和演职员图片支持所选代理，补齐单线程刮削的图片预览。
+
 v3.1.4 (2025-12-27)
 - optimization by thread and requests session
 

@@ -3,6 +3,7 @@ import unittest
 import sys
 import types
 from unittest.mock import patch
+from urllib.parse import unquote, urlsplit
 
 
 if 'xbmc' not in sys.modules:
@@ -36,6 +37,7 @@ from python.lib.tmdbscraper import tmdb as tmdb_module
 from python.lib.tmdbscraper_direct import tmdb as tmdb_direct_module
 from python.lib.tmdbscraper import fanarttv as fanart_module
 from python.lib.tmdbscraper_direct import fanarttv as fanart_direct_module
+from python.lib.image_proxy import get_image_proxy_prefix
 from python import scraper_config, scraper_datahelper
 from test.unittests.test_image_resize import default_settings, query, PREFIX
 
@@ -53,8 +55,8 @@ class TestImageResizePipelines(unittest.TestCase):
                                          'backdrop_path': '/backdrop.jpg'}], 'total_pages': 1}
                 with patch.object(module.tmdbapi, 'search_movie', return_value=response):
                     result = scraper.search('Example')[0]
-                self.assertEqual(query(result['poster_path'])['w'], ['720'])
-                self.assertEqual(query(result['backdrop_path'])['w'], ['1280'])
+                self.assertEqual(query(result['poster_path'])['w'], ['480'])
+                self.assertEqual(query(result['backdrop_path'])['w'], ['720'])
 
     def test_tmdb_and_fanart_movie_and_set_art_are_resized_after_merging(self):
         for tmdb, fanart in ((tmdb_module, fanart_module),
@@ -93,8 +95,8 @@ class TestImageResizePipelines(unittest.TestCase):
                                 if not enabled or art_type.endswith('clearlogo'):
                                     self.assertNotIn('w', params)
                                 else:
-                                    expected = ('720' if art_type.endswith(('poster', 'keyart')) else
-                                                '1000' if art_type.endswith('landscape') else '1280')
+                                    expected = ('480' if art_type.endswith(('poster', 'keyart')) else
+                                                '1000' if art_type.endswith('landscape') else '720')
                                     self.assertEqual(params['w'], [expected])
                                     self.assertIn('we', params)
 
@@ -107,6 +109,40 @@ class TestImageResizePipelines(unittest.TestCase):
         result = scraper_config.configure_scraped_details(details, settings)
         self.assertNotIn('landscape', result['available_art'])
         self.assertEqual(query(result['available_art']['fanart'][0]['url'])['w'], ['1200'])
+
+    def test_imagecdn_encodes_complete_urls_and_keeps_default_poster_first(self):
+        def imagecdn_source(url):
+            parts = urlsplit(url)
+            self.assertEqual(parts.netloc, 'imagecdn.app')
+            self.assertTrue(parts.path.startswith('/v2/image/https%3A%2F%2F'))
+            self.assertEqual(parts.query, '')
+            self.assertEqual(parts.fragment, '')
+            return unquote(parts.path[len('/v2/image/'):])
+
+        settings = default_settings(enable_image_resize=True, image_proxy_provider='imagecdn')
+        proxy = get_image_proxy_prefix(settings)
+        urls = {'original': 'https://image.tmdb.org/t/p/original', 'preview': 'https://image.tmdb.org/t/p/w780'}
+        movie = {'poster_path': '/default.jpg', 'images': {'posters': [
+            {'file_path': '/other.jpg', 'iso_639_1': 'zh'}, {'file_path': '/default.jpg', 'iso_639_1': 'zh'}],
+            'backdrops': [], 'logos': []}}
+        fanart_source = 'https://assets.fanart.tv/fanart/poster.jpg?a=1&b=a%20b#part'
+        for tmdb, fanart in ((tmdb_module, fanart_module), (tmdb_direct_module, fanart_direct_module)):
+            with self.subTest(module=tmdb.__name__):
+                scraper = tmdb.TMDBMovieScraper(settings, 'zh-CN', 'us')
+                scraper._urls = urls
+                response = {'results': [{'id': 1, 'title': 'Example', 'poster_path': '/default.jpg'}],
+                            'total_pages': 1}
+                with patch.object(tmdb.tmdbapi, 'search_movie', return_value=response):
+                    result = scraper.search('Example')[0]
+                self.assertEqual(imagecdn_source(result['poster_path']), urls['preview'] + '/default.jpg')
+                art = tmdb._parse_artwork(movie, {'images': movie['images']}, urls, 'zh-CN', proxy)
+                self.assertEqual(imagecdn_source(art['poster'][0]['url']), urls['original'] + '/default.jpg')
+                self.assertEqual(imagecdn_source(art['set.poster'][1]['preview']), urls['preview'] + '/default.jpg')
+                extra_art = fanart._parse_data({'movieposter': [{'url': fanart_source, 'lang': 'zh'}]},
+                                               'zh', settings=settings)
+                self.assertEqual(imagecdn_source(extra_art['poster'][0]['url']), fanart_source)
+                self.assertEqual(imagecdn_source(extra_art['poster'][0]['preview']),
+                                 fanart_source.replace('/fanart/', '/preview/'))
 
 class TestScraperTMDBScraper(unittest.TestCase):
     def test_get_imdbid_from_uniqueids(self):

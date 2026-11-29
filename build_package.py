@@ -28,15 +28,14 @@ def zip_addon(addon_id, version):
     with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zipf:
         for root, dirs, files in os.walk(cwd):
             # Exclude directories
-            dirs[:] = [d for d in dirs if d not in ['.git', 'dist', '.idea', '.vscode', '__pycache__']]
+            dirs[:] = [d for d in dirs if not d.startswith('.') and
+                       d not in {'dist', '__pycache__', 'test', 'tools'}]
             
             for file in files:
                 # Exclude specific files
-                if file == os.path.basename(__file__): # Exclude this script
+                if file in {os.path.basename(__file__), 'dev_deploy.py', 'HOW_TO_RELEASE.md'}:
                     continue
-                if file == '.gitignore':
-                    continue
-                if file.endswith('.pyc') or file.endswith('.DS_Store'):
+                if file.startswith('.') or file.endswith('.pyc'):
                     continue
                 
                 file_path = os.path.join(root, file)
@@ -49,10 +48,7 @@ def zip_addon(addon_id, version):
                 zipf.write(file_path, arcname)
                 
     print("Package creation completed successfully.")
+    return zip_path
 
 if __name__ == "__main__":
-    try:
-        addon_id, version = get_addon_info()
-        zip_addon(addon_id, version)
-    except Exception as e:
-        print(f"Error: {e}")
+    zip_addon(*get_addon_info())
